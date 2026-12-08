@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HCMC Market Report · Portfolio demo</title>
+<style>
+:root{font:15px/1.5 system-ui,sans-serif;color:#18382e;background:#f4f4ed}*{box-sizing:border-box}body{margin:0}header{background:#143e33;color:white;padding:32px max(5vw,calc((100vw - 1120px)/2)) 0}h1{font:500 clamp(2.1rem,5vw,3.6rem)/1.1 Georgia,serif;margin:.25em 0}header p{color:#d9e9dd}nav{display:flex;gap:15px;overflow:auto}button,select{font:inherit;cursor:pointer}nav button{border:0;border-bottom:3px solid transparent;background:none;color:#cdded4;padding:12px 1px;white-space:nowrap}nav button[aria-current=true]{color:white;border-color:#ffd08c}main{max-width:1160px;margin:auto;padding:22px 20px 50px}section{padding:20px 0}h2{font:500 1.65rem Georgia,serif;margin:0 0 10px}h3{font-size:1rem;margin:16px 0 8px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.card,.scroll{background:white;border:1px solid #cbd7cf;border-radius:8px}.card{padding:15px}.card strong{display:block;font-size:1.8rem;font-variant-numeric:tabular-nums}.card small{color:#415e50}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}th,td{text-align:right;padding:9px 12px;border-bottom:1px solid #e4e9e4;white-space:nowrap}th{background:#254d40;color:white}td:first-child,th:first-child{text-align:left}tr:last-child td{border-bottom:0}.up{background:#dbede3}.down{background:#fae4d9}.neutral{background:#eef1ec}td small{display:block;color:#365346}label{display:inline-flex;gap:8px;align-items:center;margin:4px 0 12px}select{border:1px solid #839d8e;border-radius:5px;padding:4px;background:white}input{accent-color:#245c46}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cd8b36;outline-offset:2px}footer{margin-top:24px;color:#52675b;font-size:.84rem}a{color:inherit}
+</style></head><body><header><h1>HCMC Market Report</h1><p>Q4 2026 · Portfolio demonstration with entirely fictional data</p><nav aria-label="Report sections"></nav></header>
+<main><section id="view"></section><footer>Sample hotel and booking figures are generated independently. They do not describe actual market performance.</footer></main>
+<script id="data" type="application/json">__REPORT_DATA__</script>
+<script>
+'use strict';
+const {sales,bookers}=JSON.parse(document.querySelector('#data').textContent);
+const tabs=['Sales Statistics','Movers','Hotels','Booker Insights'];
+const metrics={room_nights:'Room nights',reservations:'Reservations',value_usd:'Booking value (USD)'};
+const view=document.querySelector('#view'), nav=document.querySelector('nav');
+const integer=new Intl.NumberFormat('en-US'), pct=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1});
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=(rows,key)=>rows.reduce((a,r)=>a+r[key],0);
+const change=(a,b)=>b?(a>b?'+':'')+pct.format((a-b)/b):a?'New':'—';
+const tint=(a,b)=>a>b?'up':a<b?'down':'neutral';
+const td=(v,css='')=>'<td class="'+css+'">'+v+'</td>';
+const row=cells=>'<tr>'+cells.join('')+'</tr>';
+const groups=(rows,key)=>[...new Set(rows.map(r=>r[key]))].sort();
+const table=(heading,headers,rows)=>'<h3>'+esc(heading)+'</h3><div class="scroll"><table aria-label="'+esc(heading)+'"><thead>'+row(headers.map(h=>'<th scope="col">'+esc(h)+'</th>'))+'</thead><tbody>'+rows.map(row).join('')+'</tbody></table></div>';
+function pair(rows,metric,year='year'){return ['2026','2025'].map(y=>sum(rows.filter(r=>r[year]===y),metric))}
+function salesBreakdown(key,metric){
+ return groups(sales,key).map(name=>{const [a,b]=pair(sales.filter(r=>r[key]===name),metric);return {name,a,b}});
+}
+function stats(){
+ const cards=Object.entries(metrics).map(([key,label])=>{const [a,b]=pair(sales,key);return '<div class="card">'+label+'<strong>'+integer.format(a)+'</strong><small>'+change(a,b)+' vs 2025</small></div>'});
+ return '<h2>Quarter to date</h2><p>Weeks 40–49 compared with the same weeks in 2025.</p><div class="cards">'+cards.join('')+'</div>'+table('Weekly room nights',['ISO week','2026','2025','YoY'],salesBreakdown('iso_week','room_nights').map(({name,a,b})=>[td('W'+esc(name)),td(integer.format(a)),td(integer.format(b)),td(change(a,b),tint(a,b))]));
+}
+let metric='room_nights',showValues=true;
+function movers(){
+ const ranking=salesBreakdown('hotel',metric).sort((x,y)=>(y.a-y.b)-(x.a-x.b));
+ const [a,b]=pair(sales,metric);
+ return '<h2>Movers</h2><label>Rank by <select id="metric">'+Object.entries(metrics).map(([k,v])=>'<option value="'+k+'" '+(metric===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div class="card">Net change<strong>'+integer.format(a-b)+'</strong></div>'+table('Contribution to change',['Hotel','2026','2025','Change','YoY'],ranking.map(({name,a,b})=>[td(esc(name)),td(integer.format(a)),td(integer.format(b)),td(integer.format(a-b),tint(a,b)),td(change(a,b))]));
+}
+function hotels(){
+ return '<h2>Hotels</h2>'+table('Property performance',['Fictional property','Room nights','YoY','Reservations','Booking value (USD)'],salesBreakdown('hotel','room_nights').sort((x,y)=>y.a-x.a).map(({name,a,b})=>{const rows=sales.filter(r=>r.hotel===name&&r.year==='2026');return [td(esc(name)),td(integer.format(a)),td(change(a,b),tint(a,b)),td(integer.format(sum(rows,'reservations'))),td(integer.format(sum(rows,'value_usd')))]}));
+}
+function insights(){
+ const countries=groups(bookers,'country').map(country=>{const rows=bookers.filter(r=>r.country===country);const [a,b]=pair(rows,'room_nights','booking_year');return {country,rows,a,b}}).sort((x,y)=>y.a-x.a);
+ const months=groups(bookers.filter(r=>r.booking_year==='2026'),'check_in_month');
+ const [total,ly]=pair(bookers,'room_nights','booking_year');
+ const heatCell=(a,b)=>td(showValues?integer.format(a)+'<small>'+change(a,b)+'</small>':change(a,b),tint(a,b));
+ const heat=countries.map(({country,rows,a,b})=>[td(esc(country)),...months.map(m=>heatCell(...pair(rows.filter(r=>r.check_in_month.slice(-2)===m.slice(-2)),'room_nights','booking_year'))),heatCell(a,b)]);
+ const sources=countries.map(({country,rows,a,b})=>[td(esc(country)),td(esc(rows[0].region)),...(showValues?[td(integer.format(a)),td(integer.format(b))]:[]),td(change(a,b),tint(a,b)),td(pct.format(a/total)),td(pct.format(b/ly)),td(((a/total-b/ly)*100).toFixed(1)+' pp')]);
+ return '<h2>Booker Insights</h2><p>December–July check-ins for the 2026 and 2025 booking cohorts.</p><label><input type="checkbox" role="switch" id="values" '+(showValues?'checked':'')+'>Show absolute values</label>'+table('Country × check-in month · room nights',['Country',...months.map(m=>new Date(m+'-15T12:00:00Z').toLocaleString('en-US',{month:'short',timeZone:'UTC'})),'Total'],heat)+table('Source markets',['Country','Region',...(showValues?['Room nights','Last year']:[]),'YoY','Share','Share LY','Δ share'],sources);
+}
+function render(index){nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',i===index?'true':'false'));view.innerHTML=[stats,movers,hotels,insights][index]();
+ const sel=document.querySelector('#metric'),toggle=document.querySelector('#values');
+ if(sel)sel.onchange=()=>{metric=sel.value;render(index);document.querySelector('#metric').focus()};
+ if(toggle)toggle.onchange=()=>{showValues=toggle.checked;render(index);document.querySelector('#values').focus()};
+}
+tabs.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>render(i);nav.append(b)});render(0);
+</script></body></html>
