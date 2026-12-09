@@ -2,6 +2,25 @@
 
 I build reusable AI workflows for commercial reporting. Each example includes the instructions an agent follows, the inputs it needs, and a result you can inspect.
 
+## Reinstall on a new laptop
+
+1. Install Codex, Git, and Python 3.9 or later. Clone the full portfolio so the HCMC skill can find its builder and sample data:
+
+   ```sh
+   git clone https://github.com/quannguyen5-code/ai-skills-portfolio.git
+   ```
+
+2. Open the cloned `ai-skills-portfolio` folder in Codex and paste this request:
+
+   > Install both local skill folders, `skills/hcmc-market-report` and `skills/city-travel-intel`, as personal Codex skills. Include all files in each folder.
+
+3. In a new chat opened in that same folder, try each skill:
+
+   - **HCMC Market Report:** “Use `$hcmc-market-report` to rebuild the sample dashboard.” Open `docs/index.html`; the sample should show **10,640** sales room nights for 2026.
+   - **City Travel Intel:** “Use `$city-travel-intel` to render the bundled Da Nang example for the week ending 2025-06-29 into `brief.md`.” It should contain two sourced entries.
+
+Both sample runs work offline with Python’s standard library. Researching a fresh travel brief requires web access.
+
 ## HCMC Market Report
 
 **[Open the interactive sample report](https://quannguyen5-code.github.io/ai-skills-portfolio/)** · [Read the agent skill](skills/hcmc-market-report/SKILL.md) · [Inspect the sample data](examples/hcmc-market-report/data)
@@ -33,4 +52,4 @@ The skill is in [skills/hcmc-market-report](skills/hcmc-market-report). An examp
 
 A city announcement can tell you when visitors might travel. Establishing what happened to hotel demand takes different evidence. This workflow keeps each sourced fact beside a separate question for a lodging analyst to investigate. The example uses a dated public tourism bulletin and shows both a completed event and an upcoming date as they were known during that week.
 
-**Reinstall on a new laptop.** Ask Codex: “Install the skill at `skills/city-travel-intel` from `quannguyen5-code/ai-skills-portfolio`.” The folder includes the instructions, a blank CSV ledger, the example, and the Python renderer. No API key is required. To try a fresh issue, ask: “Use city-travel-intel to prepare this week’s Da Nang brief from public sources.”
+To try a fresh issue, ask: “Use city-travel-intel to prepare this week’s Da Nang brief from public sources.”
